@@ -315,15 +315,28 @@ function renderAt(t) {
     const u = seg(t, 0, l('L01').s);
     poseEngine(engineState(t * 3.2), 0);
     const ang = lerp(.2, 1.3, eio(u));
-    setCam([7.4 * Math.sin(ang), lerp(1.4, .4, eio(u)), 7.4 * Math.cos(ang)], [0, lerp(.1, -.5, eio(u)), 0], lerp(40, 34, eout(u)), .01 + (1 - seg(t, .14, .5)) * (t > .14 ? .12 : 0), t);
+    setCam([7.4 * Math.sin(ang), lerp(1.4, .4, eio(u)), 7.4 * Math.cos(ang)], [0, lerp(.1, .9, eio(u)), 0], lerp(40, 36, eout(u)), .01 + (1 - seg(t, .14, .5)) * (t > .14 ? .12 : 0), t);
     vignette(.5);
-    const sl = seg(t, 0, .16), pa = lerp(2.6, 1, eout(sl)) + Math.sin(seg(t, .16, .5) * Math.PI * 3) * .04 * (1 - seg(t, .16, .5));
-    const sh = (1 - seg(t, .14, .45)) * (t > .14 ? 18 : 0);
-    ctx.save(); ctx.translate((540 + Math.sin(t * 90) * sh) * S, (330 + Math.cos(t * 77) * sh) * S); ctx.scale(pa, pa); ctx.globalAlpha = clamp(sl * 3);
-    pill(0, 0, 860, 230, '#FFD400'); txt('샤프심 끝 하나 때문에', 0, -50, { size: 60, color: '#111' }); txt('엔진까지 만든 일본', 0, 45, { size: 92, color: '#e0102e' });
+    // 세련된 타이틀: 가운데에서 쾅 → 위로 이동
+    const sl = seg(t, 0, .18), up = eio(seg(t, .95, 1.45));
+    const sc = lerp(1.35, 1, eout(sl)) * lerp(1, .82, up);
+    const sh = (1 - seg(t, .16, .45)) * (t > .16 ? 10 : 0);
+    const cy = lerp(900, 340, up);
+    ctx.fillStyle = `rgba(4,7,14,${.55 * (1 - up) * clamp(sl * 2)})`; ctx.fillRect(0, 0, W, H);
+    { const g = ctx.createLinearGradient(0, 0, 0, 760 * S); g.addColorStop(0, `rgba(4,7,14,${.92 * up})`); g.addColorStop(.7, `rgba(4,7,14,${.75 * up})`); g.addColorStop(1, 'rgba(4,7,14,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 760 * S); }
+    ctx.save(); ctx.translate((540 + Math.sin(t * 90) * sh) * S, (cy + Math.cos(t * 77) * sh) * S); ctx.scale(sc, sc); ctx.globalAlpha = clamp(sl * 2.5);
+    // kicker
+    const kw = 300 * eout(seg(t, .15, .5));
+    ctx.fillStyle = '#FFD400'; ctx.fillRect(-kw / 2 * S, -150 * S, kw * S, 4 * S);
+    txt('MECHANICAL PENCIL  ·  JAPAN', 0, -118, { size: 26, w: 700, color: 'rgba(255,255,255,.75)' });
+    txt('샤프심 끝 하나 때문에', 0, -40, { size: 62, w: 700, color: '#fff', shadow: 24 });
+    ctx.save(); ctx.font = `900 ${118 * S}px KR`; const w1 = ctx.measureText('엔진').width / S, w2 = ctx.measureText('까지 만든 일본').width / S; ctx.restore();
+    const x0 = -(w1 + w2) / 2;
+    txt('엔진', x0, 70, { size: 118, color: '#FFD400', align: 'left', shadow: 30 });
+    txt('까지 만든 일본', x0 + w1, 70, { size: 118, color: '#fff', align: 'left', shadow: 30 });
     ctx.restore();
-    const tg = eoutBack(seg(t, .9, 1.2));
-    ctx.save(); ctx.translate(540 * S, 520 * S); ctx.rotate(-.04); ctx.scale(tg, tg); pill(0, 0, 520, 90, '#111'); txt('일본의 집요함 ⚙', 0, 3, { size: 46, color: '#FFD400' }); ctx.restore();
+    const tg = eout(seg(t, 1.3, 1.6));
+    txt('— 일본의 집요함 —', 540, cy + 175 * lerp(1, .82, up), { size: 36, w: 700, color: 'rgba(255,255,255,.8)', alpha: tg });
   } else if (t < l('L03').s) {                            // ── A1 회의실
     part = '① 이야기 시작'; show(gRoom); scene.background = new THREE.Color(0x050608);
     hemi.intensity = .08; key.intensity = .15; rim.intensity = .25;
@@ -482,14 +495,14 @@ function renderAt(t) {
   // 자막
   if (cur.id !== 'L00' && t >= cur.s - .05 && t < cur.e + GAP + cur.h) caption(cur.cap, 1, seg(t, cur.s - .05, cur.s + .15));
   // 컷 플래시
-  if (t < .4) { const f = t < .14 ? 0 : 1 - seg(t, .14, .4); ctx.fillStyle = `rgba(255,255,255,${f * .55})`; ctx.fillRect(0, 0, W, H); }
+  if (t < .4) { const f = t < .16 ? 0 : 1 - seg(t, .16, .4); ctx.fillStyle = `rgba(255,255,255,${f * .3})`; ctx.fillRect(0, 0, W, H); }
   for (const id of ['L01', 'L03', 'L04', 'L06', 'L07', 'L11', 'L12', 'L14']) flash(t, l(id).s);
   if (!OVONLY) renderer.render(scene, cam);
 }
 // 실사 구간·효과음 이벤트 목록
 function events() {
   const ev = [], l = id => L(id);
-  ev.push({ t: 0.12, s: 'boom', g: -6, cut: 1.2 }); ev.push({ t: 0.0, s: 'whoosh1', g: -10 }); ev.push({ t: .7, s: 'click1', g: -6, cut: .35 });
+  ev.push({ t: 0.14, s: 'boom', g: -3, cut: 1.2 }); ev.push({ t: 0.95, s: 'whoosh1', g: -14 }); ev.push({ t: 0.0, s: 'whoosh1', g: -10 }); ev.push({ t: .7, s: 'click1', g: -6, cut: .35 });
   for (const id of ['L01', 'L03', 'L04', 'L06', 'L07', 'L11', 'L12', 'L14']) ev.push({ t: l(id).s - .12, s: id === 'L07' ? 'whoosh2' : 'whoosh1', g: -10 });
   ev.push({ t: l('L02').s - .1, s: 'boom', g: -16, cut: 1.2 });           // 문 열림
   ev.push({ t: l('L03').s + .25, s: 'pop', g: -12 });                     // 시제품 라벨
