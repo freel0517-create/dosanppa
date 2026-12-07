@@ -22,7 +22,7 @@ const noise = (t, f) => Math.sin(t * f) * .5 + Math.sin(t * f * 2.13 + 1.3) * .3
 // ---------- timeline ----------
 let T = [], TOTAL = 0;
 function setup(durs) {
-  let t = 0.15; T = [];
+  let t = 0.0; T = [];
   LINES.forEach((l, i) => { const d = (durs && durs[l.id]) || l.d; T.push({ ...l, s: t, e: t + d, h: l.hold || 0 }); t += d + GAP + (l.hold || 0); });
   TOTAL = t + TAIL; window.TOTAL = TOTAL; window.TL = T;
   return TOTAL;
@@ -264,7 +264,7 @@ function callout(wp, label, dx, dy, a, color = '#FFD400') {
   pill(bx, y2, mw + 44, 78, 'rgba(10,12,18,.85)', a);
   txt(label, bx, y2 + 2, { size: 44, color, alpha: a });
 }
-const HL = /(\d[\d,]*\s?(?:년|도|획|개|만 개)?|9도|40획|300만 개|80만 개|쿠루토가|심을 돌리자!)/g;
+const HL = /(엔진|집요함|\d[\d,]*\s?(?:년|도|획|개|만 개)?|9도|40획|300만 개|80만 개|쿠루토가|심을 돌리자!)/g;
 function caption(str, a, pop) {
   const lines = str.split('\n'); const size = 64, lh = 86; const y0 = 1460 - (lines.length - 1) * lh / 2;
   ctx.save(); ctx.font = `900 ${size * S}px KR`;
@@ -310,7 +310,20 @@ function renderAt(t) {
   let part = '';
   hemi.intensity = .35; key.intensity = 2.2; rim.intensity = 1.6; scene.background = new THREE.Color(0x0b0f18);
 
-  if (t < l('L03').s) {                                   // ── A1 회의실
+  if (t < l('L01').s) {                                   // ── 0 후킹
+    part = ''; show(gEng); scene.background = new THREE.Color(0x0b1120); hemi.intensity = .5;
+    const u = seg(t, 0, l('L01').s);
+    poseEngine(engineState(t * 3.2), 0);
+    const ang = lerp(.2, 1.3, eio(u));
+    setCam([7.4 * Math.sin(ang), lerp(1.4, .4, eio(u)), 7.4 * Math.cos(ang)], [0, lerp(.1, -.5, eio(u)), 0], lerp(40, 34, eout(u)), .01, t);
+    vignette(.5);
+    const pa = eoutBack(seg(t, 0, .35));
+    ctx.save(); ctx.translate(540 * S, 330 * S); ctx.scale(pa, pa);
+    pill(0, 0, 860, 230, '#FFD400'); txt('샤프심 끝 하나 때문에', 0, -50, { size: 60, color: '#111' }); txt('엔진까지 만든 일본', 0, 45, { size: 92, color: '#e0102e' });
+    ctx.restore();
+    const tg = eoutBack(seg(t, .9, 1.2));
+    ctx.save(); ctx.translate(540 * S, 520 * S); ctx.rotate(-.04); ctx.scale(tg, tg); pill(0, 0, 520, 90, '#111'); txt('일본의 집요함 ⚙', 0, 3, { size: 46, color: '#FFD400' }); ctx.restore();
+  } else if (t < l('L03').s) {                            // ── A1 회의실
     part = '① 이야기 시작'; show(gRoom); scene.background = new THREE.Color(0x050608);
     hemi.intensity = .08; key.intensity = .15; rim.intensity = .25;
     const a = l('L01').s, b = l('L03').s, u = seg(t, a, b);
@@ -461,16 +474,21 @@ function renderAt(t) {
   const clipLine = T.find(x => CLIPS[x.id] && t >= x.s - .03 && t < x.e + GAP + x.h + (x.id === 'L14' ? 9 : 0));
   if (OVONLY) { ctx.clearRect(0, 0, W, H); if (clipLine) txt('영상: 三菱鉛筆 공식 YouTube', 1040, 1188, { size: 26, w: 700, color: 'rgba(255,255,255,.85)', align: 'right', stroke: 6 }); }
   if (part) header(part);
+  if (t >= l('L15').s - .05) {                            // CTA
+    const ca = eoutBack(seg(t, l('L15').s - .05, l('L15').s + .3));
+    ctx.save(); ctx.translate(540 * S, 1270 * S); ctx.scale(ca, ca); pill(0, 0, 620, 104, '#e0102e'); txt('고정 댓글 확인 ▼', 0, 3, { size: 52, color: '#fff' }); ctx.restore();
+  }
   // 자막
   if (t >= cur.s - .05 && t < cur.e + GAP + cur.h) caption(cur.cap, 1, seg(t, cur.s - .05, cur.s + .15));
   // 컷 플래시
-  for (const id of ['L03', 'L04', 'L06', 'L07', 'L11', 'L12', 'L14']) flash(t, l(id).s);
+  for (const id of ['L01', 'L03', 'L04', 'L06', 'L07', 'L11', 'L12', 'L14']) flash(t, l(id).s);
   if (!OVONLY) renderer.render(scene, cam);
 }
 // 실사 구간·효과음 이벤트 목록
 function events() {
   const ev = [], l = id => L(id);
-  for (const id of ['L03', 'L04', 'L06', 'L07', 'L11', 'L12', 'L14']) ev.push({ t: l(id).s - .12, s: id === 'L07' ? 'whoosh2' : 'whoosh1', g: -10 });
+  ev.push({ t: 0.0, s: 'boom', g: -10, cut: 1.0 }); ev.push({ t: .7, s: 'click1', g: -6, cut: .35 });
+  for (const id of ['L01', 'L03', 'L04', 'L06', 'L07', 'L11', 'L12', 'L14']) ev.push({ t: l(id).s - .12, s: id === 'L07' ? 'whoosh2' : 'whoosh1', g: -10 });
   ev.push({ t: l('L02').s - .1, s: 'boom', g: -16, cut: 1.2 });           // 문 열림
   ev.push({ t: l('L03').s + .25, s: 'pop', g: -12 });                     // 시제품 라벨
   ev.push({ t: l('L05').s + .1, s: 'pencil', g: -8 });                    // 사각사각
